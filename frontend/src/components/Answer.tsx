@@ -62,10 +62,10 @@ export function Answer({
       nodes.push(
         <sup
           key={`${m.index}-${j}`}
-          className={`px-[.1em] align-[.35em] font-sans text-[11px] font-medium ${
+          className={`mx-0.5 rounded bg-glow/10 px-1 align-[.2em] font-mono text-[10px] font-medium ${
             n === null
               ? 'text-critical'
-              : 'text-glow [text-shadow:0_0_10px_color-mix(in_oklab,currentColor_55%,transparent)]'
+              : 'text-glow'
           }`}
           title={n === null ? `${label} is not among the retrieved passages` : label}
         >
@@ -77,12 +77,12 @@ export function Answer({
   nodes.push(text.slice(last))
 
   return (
-    <div className="whitespace-pre-wrap font-serif text-[17px] leading-[1.72] text-text/95">
+    <div className="whitespace-pre-wrap text-[14px] leading-[1.95] text-text/95 sm:text-[15px]">
       {nodes}
       {streaming && (
         <span
           aria-label="Writing"
-          className="ml-[.06em] inline-block h-[1.05em] w-[.5em] animate-[blink_1.1s_steps(1,end)_infinite] align-[-.16em] bg-glow shadow-[0_0_12px_var(--accent)]"
+          className="ml-1 inline-block h-3.5 w-1 animate-[blink_1.1s_steps(1,end)_infinite] rounded-sm align-[-.12em] bg-glow/60"
         />
       )}
     </div>

@@ -32,8 +32,13 @@ _HYPHEN = re.compile(r"(\w)-\n(\w)")
 
 
 def extract_pages(pdf_bytes: bytes) -> list[str]:
-    with pymupdf.open(stream=pdf_bytes, filetype="pdf") as doc:
-        return [_HYPHEN.sub(r"\1\2", p.get_text()) for p in doc]
+    try:
+        with pymupdf.open(stream=pdf_bytes, filetype="pdf") as doc:
+            if doc.needs_pass:
+                raise ValueError("Password-protected PDFs are not supported.")
+            return [_HYPHEN.sub(r"\1\2", p.get_text()) for p in doc]
+    except (pymupdf.FileDataError, pymupdf.EmptyFileError) as e:
+        raise ValueError("The file is not a readable PDF.") from e
 
 
 def chunk_pages(pages: list[str]) -> list[tuple[int, str]]:
@@ -112,9 +117,12 @@ async def embed_pending(doc_id: str):
     repeatedly; each call picks up exactly where the last one stopped."""
     p = await pool()
     async with p.acquire() as conn:
-        await conn.execute(
-            "UPDATE documents SET status='processing', error=NULL WHERE id=$1", doc_id
+        claimed = await conn.fetchval(
+            "UPDATE documents SET status='processing', error=NULL, error_kind=NULL "
+            "WHERE id=$1 AND status='pending' RETURNING id", doc_id
         )
+    if claimed is None:
+        return
     usage: dict = {}
     spent = 0.0  # accumulated across batches; usage is drained each round
     started = time.monotonic()

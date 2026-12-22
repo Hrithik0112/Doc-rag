@@ -1,7 +1,7 @@
 """Measure retrieval and answer quality, and prove hybrid beat vector-only.
 
   python -m backend.eval.run_eval            # index the corpus if needed, then score
-  python -m backend.eval.run_eval --retrieval-only   # skip the LLM, no quota spent
+  python -m backend.eval.run_eval --retrieval-only   # skips generation; embeddings use quota
 """
 
 import argparse
@@ -18,6 +18,7 @@ from ..db import pool
 HERE = pathlib.Path(__file__).parent
 CORPUS = HERE / "corpus"
 QUESTIONS = json.loads((HERE / "questions.json").read_text())
+CORPUS_FILES = {q["file"] for q in QUESTIONS}
 
 GRADE_PROMPT = """You are grading one answer from a document question-answering system.
 
@@ -35,9 +36,13 @@ async def ensure_corpus() -> dict[str, str]:
     p = await pool()
     async with p.acquire() as conn:
         have = {r["filename"]: str(r["id"]) for r in
-                await conn.fetch("SELECT id, filename FROM documents WHERE status='ready'")}
+                await conn.fetch("SELECT id, filename FROM documents WHERE status='ready' "
+                                 "AND filename = ANY($1::text[]) ORDER BY created_at",
+                                 sorted(CORPUS_FILES))}
 
     for pdf in sorted(CORPUS.glob("*.pdf")):
+        if pdf.name not in CORPUS_FILES:
+            continue
         if pdf.name in have:
             continue
         print(f"indexing {pdf.name} ...", flush=True)
@@ -48,6 +53,10 @@ async def ensure_corpus() -> dict[str, str]:
         if row["status"] != "ready":
             sys.exit(f"could not index {pdf.name}: {row['error']}")
         have[pdf.name] = doc_id
+    missing = CORPUS_FILES - have.keys()
+    if missing:
+        raise RuntimeError("Missing evaluation PDFs: " + ", ".join(sorted(missing))
+                           + ". See backend/eval/corpus/README.md.")
     return have
 
 
@@ -56,7 +65,8 @@ async def score(use_keyword: bool, grade: bool, docs: dict[str, str]):
     misses = []
 
     for q in QUESTIONS:
-        hits = await retrieval.search(q["question"], None, retrieval.TOP_K, use_keyword)
+        hits = await retrieval.search(q["question"], list(docs.values()),
+                                      retrieval.TOP_K, use_keyword)
         got_pages = {(h["filename"], h["page_num"]) for h in hits}
         gold = {(q["file"], p) for p in q["expected_pages"]}
 

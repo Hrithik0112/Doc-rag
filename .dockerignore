@@ -1,0 +1,10 @@
+.git
+.github
+.env
+.env.*
+.venv
+**/__pycache__
+**/*.pyc
+**/.DS_Store
+frontend
+backend/eval/corpus/*.pdf

@@ -1,100 +1,75 @@
 # PaperTrail
 
-Ask questions about your PDFs and get streamed answers with page citations you can inspect.
-Built with React, FastAPI, PostgreSQL + pgvector, and Gemini.
+Ask questions about PDFs with streamed answers and verifiable page citations.
+Includes hybrid search, resumable indexing, saved chat history, and a usage dashboard.
+Ask specific questions or request a brief overview of the available document passages.
+The interface includes light/dark themes and dot-matrix loaders with live processing labels.
 
-## Key features
+## Run
 
-- **Hybrid retrieval:** combines vector similarity and PostgreSQL full-text search using Reciprocal Rank Fusion.
-- **Citation verification:** checks cited pages against retrieved passages and flags unmatched citations. This checks provenance, not factual correctness.
-- **Resumable ingestion:** saves chunks before embedding, so interrupted uploads or quota failures can resume without repeating completed work.
-- **Instrumentation:** tracks retrieval quality, latency, token usage, estimated cost, and failures, with structured logs, Prometheus metrics, and optional OpenTelemetry export.
+Requires running Docker with Docker Compose and a [Gemini API key](https://aistudio.google.com/apikey).
+
+Once: copy `.env.example` to `.env` and set `GEMINI_API_KEY`.
+
+Start from the project root:
+
+```bash
+docker compose up --build --wait
+```
+
+Open **http://localhost:5173**. The first start downloads dependencies and builds
+the frontend and backend images.
+
+Stop everything:
+
+```bash
+docker compose down
+```
+
+Documents, embeddings, and chat history stay in the database volume between runs.
+Questions, answers, and citation passages reload after refresh; use **Load older
+messages** for earlier history. Removing a PDF keeps its past chat history.
+View logs with `docker compose logs -f`.
 
 ## Architecture
 
 ```mermaid
-flowchart TD
-    UI[React UI] -->|PDF uploads and questions| API[FastAPI backend]
-    API -->|Upload| Ingest[Extract pages and chunk text]
-    Ingest -->|Save chunks and progress| DB[(PostgreSQL + pgvector)]
-    Ingest -->|Embed chunks| Embed[Gemini embeddings]
-    Embed -->|Store chunk vectors| DB
-    API -->|Question| Retrieve[Hybrid retrieval and rank fusion]
-    Retrieve <-->|Embed question| Embed
-    Retrieve <-->|Vector and full-text search| DB
-    Retrieve -->|Retrieved passages| Generate[Gemini answer generation]
-    Generate -->|Stream answer| API
-    API -->|Check citations against passages| Verify[Citation verification]
-    Verify -->|Verification results| API
-    API -->|Answer and citation status| UI
-    API -->|Query logs and timings| DB
-    DB -->|Dashboard data via API| UI
+flowchart LR
+    Gemini[Gemini API]
+    subgraph Local[Docker Compose]
+        UI[Vite + React] <-->|Uploads, questions, streamed answers and stages| API[FastAPI]
+        API --> Ingest[In-process PDF indexing]
+        Ingest <-->|Chunks, atomic claims, progress| DB[(PostgreSQL + pgvector)]
+        API --> Search[Hybrid retrieval]
+        Search <--> DB
+        Search --> Answer[Generation and citation checks]
+        Answer --> API
+        API <-->|Documents, chat history, dashboard| DB
+        Answer -->|Save answer and citation snapshots before completion| DB
+    end
+    Ingest <-->|Embeddings| Gemini
+    Search <-->|Question embedding| Gemini
+    Answer <-->|Answer generation| Gemini
 ```
 
-Ingestion runs as an in-process background task. After a restart, interrupted documents
-are marked failed and can be resumed through `POST /api/documents/{id}/resume`.
+Startup applies the schema before registering vector codecs. Interrupted indexing
+can be resumed without redoing completed embeddings; concurrent jobs are rejected.
 
-## Run locally
+## Local checks
 
-Requires Docker, Python 3.11+, Node.js compatible with Vite 8, and a
-[Gemini API key](https://aistudio.google.com/apikey).
-
-From the repository root:
+Tests run locally; GitHub Actions checks are disabled. With Python 3.11+ and Node.js 22.18+:
 
 ```bash
-cp .env.example .env
-# Set GEMINI_API_KEY in .env before starting the backend.
-docker compose up -d
-
 python3 -m venv .venv
-./.venv/bin/pip install -r requirements.txt
-./.venv/bin/uvicorn backend.main:app --reload --port 8000
+./.venv/bin/pip install -r requirements-dev.txt
+./.venv/bin/python -m unittest discover -s backend/tests -v
+(cd frontend && npm ci && npm test && npm run lint && npm run build)
 ```
 
-In a second terminal:
+Database integration tests require `TEST_DATABASE_URL` pointing to a disposable
+pgvector database. See the [evaluation corpus](backend/eval/corpus/README.md) to
+run `./.venv/bin/python -m backend.eval.run_eval`; evaluation consumes Gemini quota.
 
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-Open **http://localhost:5173**. Use **Ask** to upload and question documents, and
-**Instrumentation** to inspect traffic. PostgreSQL runs on port **5433**; the schema
-is applied automatically at backend startup.
-
-See [.env.example](.env.example) for database and model settings. Minute-level quota
-limits are retried; daily embedding quota exhaustion leaves progress saved for later
-resume. Embedding token counts and costs shown in the dashboard are estimates.
-
-Health: `http://localhost:8000/api/health`. Prometheus: `http://localhost:8000/metrics`.
-Set `OTEL_EXPORTER_OTLP_ENDPOINT` to enable trace export.
-
-## Checks and evaluation
-
-Run module self-checks from the repository root:
-
-```bash
-for module in gemini ingest citations retrieval stats obs ratelimit; do
-  ./.venv/bin/python -m backend.$module || break
-done
-```
-
-Database and Gemini checks require running PostgreSQL and a valid API key; API calls
-consume quota. For the 20-question evaluation, first download the PDFs using the
-[corpus instructions](backend/eval/corpus/README.md), then run:
-
-```bash
-./.venv/bin/python -m backend.eval.run_eval --retrieval-only
-./.venv/bin/python -m backend.eval.run_eval
-```
-
-The evaluation compares vector-only and hybrid retrieval; the full run also generates
-and grades answers with Gemini.
-
-## Limitations
-
-Designed for local, single-user use: no authentication, user isolation, dedicated
-background worker, OCR for scanned PDFs, or conversation memory. Query logs retain
-question text and retrieval metadata without a retention policy; passage contents
-are not logged.
+For local, single-user use. No authentication or OCR. Saved history is shared
+within this instance; previous turns are not sent as context for new questions.
+Citation checks verify source pages, not factual accuracy.

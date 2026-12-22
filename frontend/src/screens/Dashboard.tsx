@@ -18,6 +18,8 @@ import {
 import { chartTheme } from '../lib/chart'
 import { useTheme } from '../lib/theme'
 import { compact, day, ERROR_KIND_LABEL, ms, pctLabel, stamp, usd } from '../lib/format'
+import { StatusIndicator } from '../components/StatusIndicator'
+import { Icon } from '../components/Icon'
 
 type Data = {
   overview: Overview
@@ -67,9 +69,8 @@ export function Dashboard() {
   }
   if (!data) {
     return (
-      <div className="flex flex-1 items-center justify-center gap-3 text-sm text-faint">
-        <span className="size-1.5 animate-ping rounded-full bg-glow" aria-hidden />
-        Reading the query log…
+      <div className="flex flex-1 items-center justify-center p-8">
+        <StatusIndicator size="md" label="Loading your activity" detail="Gathering usage, performance, and citation data" />
       </div>
     )
   }
@@ -104,22 +105,20 @@ export function Dashboard() {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto max-w-6xl px-8 py-8 max-lg:px-5">
-        <header className="mb-7">
-          <h1 className="font-serif text-4xl font-medium tracking-tight text-text">Instrumentation</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-dim">
-            Measured from the query log, not sampled or simulated. Embedding a passage returns
-            no usage metadata, so embedding token counts are local estimates and are labelled
-            as such.
-          </p>
+        <header className="mb-8 flex items-center justify-between gap-4">
+          <div><p className="eyebrow mb-3">Workspace activity</p>
+            <h1 className="text-3xl font-medium tracking-[-.055em] text-text">A look under the hood.</h1>
+            <p className="mt-2 max-w-2xl text-[13px] leading-6 text-dim">Your usage, answer sources, and performance in one place. Embedding usage is estimated.</p>
+          </div>
+          <span className="hidden items-center gap-2 rounded-lg border border-hair bg-panel px-3 py-2 text-[11px] text-dim sm:inline-flex"><Icon name="chart" />Instrumentation</span>
         </header>
 
         {/* ── headline ─────────────────────────────────────────────── */}
         <Band>
           <Figure
             lead
-            label="Answers fully grounded"
+            label="Citations matched"
             value={pctLabel(o.queries_clean, o.queries_cited)}
-            flip
             tone={o.queries_cited && o.queries_clean < o.queries_cited ? 'critical' : 'good'}
             note={
               o.queries_cited

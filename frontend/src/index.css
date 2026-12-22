@@ -1,134 +1,83 @@
 @import 'tailwindcss';
-
-/* Point Tailwind's `dark:` variant at our attribute instead of the OS media
-   query, so every registry component that ships `dark:` classes follows the
-   toggle rather than the operating system. */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
-
-/* ── design tokens ───────────────────────────────────────────────────────
-   Dark-first. The archival identity survives in the type and the hairlines;
-   the surfaces and the accent are new.
-
-   Chart colours are a SEPARATE validated set from the light palette, not a
-   brightened flip of it. Stepped against the panel surface (#10171c) and
-   checked for colour-vision separation at every pair. The obvious "just make
-   them brighter" set failed: blue and violet came out near-identical for
-   protanopes. Do not swap one without re-validating the whole set. */
 
 :root {
   color-scheme: dark;
-
-  /* Dark is the light theme's ink grown into a page, not a generic near-black:
-     the same navy that writes on paper, enlarged until it becomes the ground.
-     That is why nothing here is neutral grey. */
-  --void:   #0d1219;   /* page */
-  --panel:  #151d27;   /* raised surface, and the chart surface */
-  --raised: #1d2733;   /* inputs, hovers */
-  --hair:   #29343f;   /* borders */
-  --halo:   #3a4754;   /* brighter border for focus and active */
-
-  /* warm off-white, because the mark on an ink page is paper, not white */
-  --text:   #e8e6e0;
-  --dim:    #97a0a8;
-  --faint:  #8b959e;
-
-  /* Brass. The accent marks annotations -- citation pins, focus, active nav --
-     which is what a citation is. Verification is a separate signal in green,
-     so the two are never confused. Replaces a mint teal that read as the
-     default AI-product accent. */
-  --accent:      #d6a447;
-  --accent-deep: #b8882e;
-
-  --radius: 3px;
-
-  --background:          var(--void);
-  --foreground:          var(--text);
-  --card:                var(--panel);
-  --card-foreground:     var(--text);
-  --popover:             var(--panel);
-  --popover-foreground:  var(--text);
-  --primary:             var(--accent);
-  --primary-foreground:  #14100a;
-  --secondary:           var(--raised);
-  --secondary-foreground: var(--text);
-  --muted:               var(--raised);
-  --muted-foreground:    var(--dim);
-  --accent-bg:           var(--raised);
-  --accent-foreground:   var(--text);
-  --destructive:         #ef6f61;
-  --border:              var(--hair);
-  --input:               var(--hair);
-  --ring:                var(--accent);
-
-  /* categorical: three slots, because three is the most ever shown at once */
-  --chart-1: #00a98a;
-  --chart-2: #7086ef;
-  --chart-3: #c2861c;
-
-  /* status: reserved, always paired with a text label. "warning" is the accent
-     itself -- an attention state, not a fourth hue to keep separated. */
-  --good:     #3fb389;
-  --warning:  var(--accent);
-  --critical: #ef6f61;
-
-  --flap-chassis: linear-gradient(145deg, #0c1016 0%, #090c11 50%, #0b0f14 100%);
-  --flap-edge: rgba(255, 255, 255, .07);
-  --flap-shadow: 0 20px 60px rgba(0, 0, 0, .75), inset 0 1px 0 rgba(255, 255, 255, .05);
-
-  /* activity grid: sequential, one hue light-to-dark, stepped per theme */
-  --act-0: #1a222c;
-  --act-1: #4a3a17;
-  --act-2: #8a6a22;
-  --act-3: #b8882e;
-  --act-4: #e0b25a;
+  --void: #111210;
+  --panel: #191b18;
+  --raised: #252823;
+  --hair: #33372f;
+  --halo: #555c4e;
+  --text: #eeefe9;
+  --dim: #a4aa9c;
+  --faint: #969e8d;
+  --accent: #c1dfa4;
+  --accent-deep: #a0bf82;
+  --primary-foreground: #18230f;
+  --good: #6dcc98;
+  --warning: #e9bd74;
+  --critical: #f18b80;
+  --chart-1: #55c5a1;
+  --chart-2: #9aa9f5;
+  --chart-3: #e9bd74;
+  --act-0: #24281f;
+  --act-1: #34482c;
+  --act-2: #567543;
+  --act-3: #88ad6c;
+  --act-4: #c1dfa4;
+  --flap-chassis: linear-gradient(145deg, #242820, #161913);
+  --flap-edge: #ffffff0c;
+  --flap-shadow: 0 5px 15px #0002;
 }
-
-/* ── light ───────────────────────────────────────────────────────────────
-   A separate validated palette, not an inversion. The chart hues are the
-   light set (checked against the board surface); reusing the dark hues here
-   would drop below the contrast floor. Three slots in both themes. */
-
-/* ── light ───────────────────────────────────────────────────────────────
-   Warm bond paper rather than a cool grey. A separate validated palette, not
-   an inversion: the chart hues are the light set, checked against the light
-   panel, because the dark hues drop below the contrast floor here. */
 
 :root[data-theme='light'] {
   color-scheme: light;
-
-  --void:   #f5f3ef;
-  --panel:  #fffdf9;
-  --raised: #eae6dd;
-  --hair:   #dcd6cb;
-  --halo:   #bdb5a6;
-
-  --text:   #1a2233;
-  --dim:    #5b5750;
-  --faint:  #6a655d;
-
-  --accent:      #835c10;
-  --accent-deep: #6a4a0c;
-
-  --primary-foreground: #fffdf9;
-  --destructive: #b23a2e;
-
+  --void: #f5f6f2;
+  --panel: #ffffff;
+  --raised: #eef0e9;
+  --hair: #e1e5da;
+  --halo: #b6c1ac;
+  --text: #252c20;
+  --dim: #656e5e;
+  --faint: #687160;
+  --accent: #3c652b;
+  --accent-deep: #2d5020;
+  --primary-foreground: #ffffff;
+  --good: #26724b;
+  --warning: #906413;
+  --critical: #b33932;
   --chart-1: #00806a;
-  --chart-2: #3f5ddd;
-  --chart-3: #9d6412;
+  --chart-2: #5264bf;
+  --chart-3: #a56d20;
+  --act-0: #edf0e7;
+  --act-1: #d9e5cc;
+  --act-2: #adc797;
+  --act-3: #7c9f60;
+  --act-4: #486e34;
+  --flap-chassis: linear-gradient(145deg, #3b4533, #283022);
+  --flap-edge: #00000010;
+  --flap-shadow: 0 5px 15px #0001;
+}
 
-  --good:     #00755f;
-  --warning:  var(--accent);
-  --critical: #b23a2e;
-
-  --flap-chassis: linear-gradient(145deg, #2f3542 0%, #242a36 50%, #2a303c 100%);
-  --flap-edge: rgba(0, 0, 0, .2);
-  --flap-shadow: 0 10px 28px -14px rgba(26, 34, 51, .5), inset 0 1px 0 rgba(255, 255, 255, .08);
-
-  --act-0: #e7e2d8;
-  --act-1: #dcc99a;
-  --act-2: #c7a558;
-  --act-3: #a67c1e;
-  --act-4: #7a5610;
+:root {
+  --radius: 12px;
+  --background: var(--void);
+  --foreground: var(--text);
+  --card: var(--panel);
+  --card-foreground: var(--text);
+  --popover: var(--panel);
+  --popover-foreground: var(--text);
+  --primary: var(--accent);
+  --secondary: var(--raised);
+  --secondary-foreground: var(--text);
+  --muted: var(--raised);
+  --muted-foreground: var(--dim);
+  --accent-bg: var(--raised);
+  --accent-foreground: var(--text);
+  --destructive: var(--critical);
+  --border: var(--hair);
+  --input: var(--hair);
+  --ring: var(--accent);
 }
 
 @theme inline {
@@ -150,7 +99,6 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-
   --color-void: var(--void);
   --color-panel: var(--panel);
   --color-raised: var(--raised);
@@ -163,85 +111,68 @@
   --color-good: var(--good);
   --color-warning: var(--warning);
   --color-critical: var(--critical);
-
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
-
-  /* Three faces with one job each: Instrument Serif is display only (it ships a
-     single weight and a high-contrast cut that falls apart at body size),
-     Newsreader is the reading surface, Archivo is the interface. */
-  --font-display: 'Instrument Serif', 'Newsreader', Georgia, serif;
-  --font-serif: 'Newsreader', Georgia, serif;
-  --font-sans: 'Archivo', system-ui, sans-serif;
+  --font-display: 'Geist', system-ui, sans-serif;
+  --font-serif: 'Geist', system-ui, sans-serif;
+  --font-sans: 'Geist', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
-
-  /* The built-in CSS easings are too weak to read as intentional. ease-in is
-     never used: it delays the first movement, which is the moment being
-     watched most closely. */
   --ease-snap: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-move: cubic-bezier(0.77, 0, 0.175, 1);
-
-  --radius-sm: 3px;
-  --radius-md: 4px;
-  --radius-lg: 8px;
+  --ease-move: cubic-bezier(0.22, 1, 0.36, 1);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
 }
 
 @layer base {
   * { @apply border-border; }
-
+  html, body, #root { height: 100%; }
   body {
     @apply bg-background text-foreground font-sans;
+    margin: 0;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
-
-  html, body, #root { height: 100%; }
   #root { display: flex; }
-
-  ::selection { background: color-mix(in oklab, var(--accent) 30%, transparent); }
-
-  .tabular { font-variant-numeric: tabular-nums; }
-
-  :focus-visible { @apply outline-2 outline-offset-2 outline-ring; }
-
-  /* scrollbars that belong to the surface rather than the OS */
-  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  button:not(:disabled), summary, a { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  ::selection { background: color-mix(in oklab, var(--accent) 25%, transparent); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+  ::-webkit-scrollbar { width: 7px; height: 7px; }
   ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb {
-    background: var(--hair);
-    border: 3px solid var(--void);
-    border-radius: 999px;
-  }
+  ::-webkit-scrollbar-thumb { background: var(--hair); border-radius: 10px; }
   ::-webkit-scrollbar-thumb:hover { background: var(--halo); }
-
-  /* Gentler, not zero. Killing every transition also kills the colour and
-     opacity fades that aid comprehension; only movement has to stop. */
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-      animation-duration: .01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-property: opacity, color, background-color, border-color !important;
-      transition-duration: 120ms !important;
-    }
-  }
 }
 
 @layer components {
-  .glow-text { text-shadow: 0 0 28px color-mix(in oklab, currentColor 45%, transparent); }
-
-  /* glow is a dark-mode device; on a light ground it is just haze */
-  :root[data-theme='light'] .glow-text { text-shadow: none; }
-
-  /* Press feedback, deliberately asymmetric: the press snaps in, the release
-     settles. Matching both ends makes the button feel rubbery. */
-  .press { transition: transform 220ms var(--ease-snap); }
-  .press:active { transform: scale(0.97); transition-duration: 110ms; }
+  .tabular { font-variant-numeric: tabular-nums; }
+  .eyebrow { font-family: var(--font-mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+  .press { transition: transform 180ms var(--ease-snap), background-color 180ms, border-color 180ms; }
+  .press:active { transform: scale(.97); }
+  .surface { border: 1px solid var(--hair); background: var(--panel); border-radius: 16px; }
+  .glow-text { text-shadow: none; }
+  .dot-matrix { display: inline-grid; grid-template-columns: repeat(5, 1fr); aspect-ratio: 1; gap: 2px; color: var(--accent); flex: 0 0 auto; }
+  .dot-matrix--sm { width: 19px; }
+  .dot-matrix--md { width: 28px; gap: 3px; }
+  .dot-matrix--lg { width: 50px; gap: 5px; }
+  .dot-matrix__dot { display: block; aspect-ratio: 1; border-radius: 50%; background: currentColor; opacity: .2; animation: matrix-wave 1.45s ease-in-out infinite; animation-delay: var(--dot-delay); }
+  .dot-matrix--still .dot-matrix__dot { animation: none; opacity: .9; }
+  .dot-matrix--still .dot-matrix__dot[data-lit='false'] { opacity: .18; }
+  .status-indicator { display: flex; align-items: center; gap: 12px; }
+  .composer { box-shadow: 0 4px 24px -12px #0003; transition: border-color 180ms, box-shadow 180ms; }
+  .composer:focus-within { border-color: var(--halo); box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 8%, transparent); }
+  .preview-lines { background: repeating-linear-gradient(to bottom, var(--hair) 0px, var(--hair) 2px, transparent 2px, transparent 12px); }
 }
 
+@keyframes matrix-wave {
+  0%, 70%, 100% { opacity: .18; transform: scale(.8); }
+  35% { opacity: 1; transform: scale(1); }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(5px); } }
 @keyframes blink { 50% { opacity: 0; } }
 
-/* citation marks arrive with the answer; opacity + transform only */
-@keyframes rise {
-  from { opacity: 0; transform: translateY(4px); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  .dot-matrix__dot { animation: none !important; opacity: .7; transform: none; }
 }
