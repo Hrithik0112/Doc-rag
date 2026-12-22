@@ -33,10 +33,10 @@ export function Figure({
   const { theme } = useTheme()
   const { STATUS } = chartTheme(theme)
   const accent = {
-    text: theme === 'dark' ? '#e8e6e0' : '#1a2233',
+    text: theme === 'dark' ? '#eeefe9' : '#252c20',
     good: STATUS.good,
     critical: STATUS.critical,
-    dim: theme === 'dark' ? '#97a0a8' : '#5b5750',
+    dim: theme === 'dark' ? '#a4aa9c' : '#656e5e',
   }[tone]
 
   return (

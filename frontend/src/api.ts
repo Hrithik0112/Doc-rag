@@ -19,28 +19,56 @@ export type Source = {
 
 export type Unverified = { filename: string | null; page: number }
 
+export type SavedTurn = {
+  id: string
+  question: string
+  answer: string
+  sources: Source[]
+  unverified: Unverified[]
+  scope_doc_ids: string[] | null
+  error: string | null
+  created_at: string
+}
+
+export type HistoryPage = { turns: SavedTurn[]; next_before: string | null }
+
+async function checkedFetch(path: string, init?: RequestInit) {
+  const res = await fetch(path, init)
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}))
+    throw new Error(typeof body.detail === 'string' ? body.detail : `Request failed (${res.status})`)
+  }
+  return res
+}
+
 export const listDocuments = (): Promise<Doc[]> =>
-  fetch('/api/documents').then((r) => r.json())
+  checkedFetch('/api/documents').then((r) => r.json())
+
+export const listChatHistory = (before?: string, signal?: AbortSignal): Promise<HistoryPage> =>
+  checkedFetch(`/api/chat/history${before ? `?before=${encodeURIComponent(before)}` : ''}`, { signal })
+    .then((r) => r.json())
 
 export const deleteDocument = (id: string) =>
-  fetch(`/api/documents/${id}`, { method: 'DELETE' })
+  checkedFetch(`/api/documents/${id}`, { method: 'DELETE' })
 
 export const resumeDocument = (id: string) =>
-  fetch(`/api/documents/${id}/resume`, { method: 'POST' })
+  checkedFetch(`/api/documents/${id}/resume`, { method: 'POST' })
 
 export async function uploadDocument(file: File) {
   const body = new FormData()
   body.append('file', file)
-  const r = await fetch('/api/upload', { method: 'POST', body })
-  if (!r.ok) throw new Error(((await r.json().catch(() => ({}))) as any).detail ?? 'Upload failed')
+  const r = await checkedFetch('/api/upload', { method: 'POST', body })
   return r.json()
 }
+
+export type AnswerStage = 'searching' | 'writing' | 'verifying' | 'saving'
 
 type Handlers = {
   onSources: (s: Source[]) => void
   onToken: (t: string) => void
-  onDone: (u: Unverified[]) => void
+  onDone: (u: Unverified[], turnId?: string) => void
   onError: (m: string) => void
+  onStatus?: (stage: AnswerStage) => void
 }
 
 /** POST + ReadableStream rather than EventSource, since EventSource is GET-only. */
@@ -58,31 +86,41 @@ export async function askQuestion(
   })
   if (!res.ok || !res.body) {
     const d = await res.json().catch(() => ({}))
-    return h.onError((d as any).detail ?? `Request failed (${res.status})`)
+    return h.onError(typeof d.detail === 'string' ? d.detail : `Request failed (${res.status})`)
   }
 
   const reader = res.body.getReader()
   const decoder = new TextDecoder()
   let buf = ''
+  let terminal = false
 
-  for (;;) {
-    const { done, value } = await reader.read()
-    if (done) break
-    buf += decoder.decode(value, { stream: true })
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      buf += decoder.decode(value, { stream: true })
 
-    let split
-    while ((split = buf.indexOf('\n\n')) !== -1) {
-      const frame = buf.slice(0, split)
-      buf = buf.slice(split + 2)
-      const event = /^event: (.*)$/m.exec(frame)?.[1]
-      const raw = /^data: (.*)$/m.exec(frame)?.[1]
-      if (!event || raw === undefined) continue
-      const data = JSON.parse(raw)
-      if (event === 'sources') h.onSources(data)
-      else if (event === 'token') h.onToken(data)
-      else if (event === 'done') h.onDone(data.unverified_citations)
-      else if (event === 'error') h.onError(data)
+      let split
+      while ((split = buf.indexOf('\n\n')) !== -1) {
+        const frame = buf.slice(0, split)
+        buf = buf.slice(split + 2)
+        const event = /^event: (.*)$/m.exec(frame)?.[1]
+        const raw = /^data: (.*)$/m.exec(frame)?.[1]
+        if (!event || raw === undefined || terminal) continue
+        const data = JSON.parse(raw)
+        if (event === 'sources') h.onSources(data)
+        else if (event === 'status' && ['searching', 'writing', 'verifying', 'saving'].includes(data?.stage)) {
+          h.onStatus?.(data.stage)
+        }
+        else if (event === 'token') h.onToken(data)
+        else if (event === 'done') { terminal = true; h.onDone(data.unverified_citations, data.turn_id) }
+        else if (event === 'error') { terminal = true; h.onError(data) }
+      }
     }
+    if (!terminal) throw new Error('The answer stream ended early. Please try again.')
+  } finally {
+    await reader.cancel().catch(() => {})
+    reader.releaseLock()
   }
 }
 

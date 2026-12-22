@@ -132,3 +132,17 @@ ALTER TABLE documents ADD COLUMN IF NOT EXISTS est_cost_usd NUMERIC(12,8) NOT NU
 -- 'processing' with nothing able to move it. It needs its own bucket so the
 -- dashboard does not count a lost task as a genuine failure.
 ALTER TYPE error_kind ADD VALUE IF NOT EXISTS 'interrupted';
+
+-- Chat content is independent of telemetry and survives document deletion.
+-- Source snapshots keep old citations inspectable after PDFs are removed.
+CREATE TABLE IF NOT EXISTS chat_turns (
+  id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  question      TEXT NOT NULL,
+  answer        TEXT NOT NULL,
+  sources       JSONB NOT NULL DEFAULT '[]',
+  unverified    JSONB NOT NULL DEFAULT '[]',
+  scope_doc_ids UUID[],
+  error         TEXT,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS chat_turns_created_idx ON chat_turns (created_at DESC, id DESC);

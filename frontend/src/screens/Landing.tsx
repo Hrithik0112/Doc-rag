@@ -1,278 +1,82 @@
 import { useEffect, useState } from 'react'
-import { AnimatedGradient } from '@/components/ui/animated-gradient'
-import { getOverview, getRecentQueries, type Overview, type QueryRow } from '../api'
+import { getOverview, type Overview } from '../api'
 import { compact } from '../lib/format'
-import { usePrefersReducedMotion, useTheme } from '../lib/theme'
-
-/** Fallback when nothing has been answered yet. Labelled as an example on
- *  screen: a page about provenance must not pass invented output off as real. */
-const SAMPLE = {
-  question: 'What optimizer was used, and with what beta values?',
-  answer:
-    'The Adam optimizer was used, with beta 1 = 0.9, beta 2 = 0.98 and epsilon = 1e-9 [1]. ' +
-    'The learning rate was varied over training according to a warmup schedule [2].',
-  sources: [
-    { n: 1, where: 'attention.pdf, page 7', detail: '5.3 Optimizer. We used the Adam optimizer with β1 = 0.9, β2 = 0.98 and ϵ = 10−9.' },
-    { n: 2, where: 'attention.pdf, page 7', detail: 'We varied the learning rate over the course of training, according to the formula…' },
-  ],
-}
+import { Icon } from '../components/Icon'
+import { DotMatrix } from '../components/StatusIndicator'
 
 export function Landing() {
-  const { theme } = useTheme()
-  const reducedMotion = usePrefersReducedMotion()
   const [stats, setStats] = useState<Overview | null>(null)
-  const [latest, setLatest] = useState<QueryRow | null>(null)
-  const [open, setOpen] = useState<number | null>(1)
-
-  useEffect(() => {
-    getOverview().then(setStats).catch(() => {})
-    getRecentQueries(1)
-      .then((q) => setLatest(q[0]?.status === 'ok' && q[0].hits.length ? q[0] : null))
-      .catch(() => {})
-  }, [])
-
-  // prefer a real answer over the scripted example
-  const real = latest && {
-    question: latest.question,
-    answer: '',
-    sources: latest.hits.slice(0, 3).map((h, i) => ({
-      n: i + 1,
-      where: `${h.filename}, page ${h.page}`,
-      // the log stores no passage text, so show what it does store
-      detail: `Fusion score ${h.score.toFixed(4)} · matched by ${h.arms
-        .map((a) => (a === 'vector' ? 'meaning' : 'exact wording'))
-        .join(' and ')}`,
-    })),
-  }
-  const shown = real ?? SAMPLE
-
-  /* One motion, two palettes: every timing and shape value is shared, only the
-     colour changes. Light reaches further into deep brass than dark reaches up,
-     because the same swirl over three near-white tones is invisible. */
-  const MOTION = {
-    preset: 'custom' as const,
-    rotation: -38,
-    proportion: 55,
-    scale: 0.78,
-    speed: 12,
-    distortion: 32,
-    swirl: 64,
-    swirlIterations: 8,
-    softness: 98,
-    offset: 168,
-    shape: 'Edge' as const,
-    shapeSize: 58,
-  }
-
-  const PALETTE = {
-    dark: { color1: '#0a0e14', color2: '#123040', color3: '#c9963a' },
-    light: { color1: '#f5f3ef', color2: '#cdb37a', color3: '#9c7326' },
-  }
-
-  const gradient = { ...MOTION, ...PALETTE[theme] }
+  useEffect(() => { getOverview().then(setStats).catch(() => {}) }, [])
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
-      {/* ── hero ─────────────────────────────────────────────────────── */}
-      <section className="relative isolate overflow-hidden border-b border-hair">
-{/* The gradient lives in the right half and fades in through a mask,
-            rather than being covered by a scrim over the whole hero. A scrim
-            wide enough to protect 6rem type leaves a visible vertical seam
-            where its ramp begins; a mask has no edge to see. The copy then sits
-            on the page's own ground, so its contrast is the token contrast and
-            does not depend on where the gradient is bright this second. */}
-        <div
-          className="pointer-events-none absolute inset-y-0 right-0 -z-10 w-[55%] max-lg:w-[72%]"
-          style={{
-            maskImage:
-              'linear-gradient(to right, transparent 0%, rgba(0,0,0,.45) 30%, #000 62%)',
-            WebkitMaskImage:
-              'linear-gradient(to right, transparent 0%, rgba(0,0,0,.45) 30%, #000 62%)',
-          }}
-          aria-hidden
-        >
-          {reducedMotion ? (
-            // still gradient rather than a canvas looping for someone who opted out
-            <div
-              className="size-full"
-              style={{
-                background: `linear-gradient(142deg, ${gradient.color1} 0%, ${gradient.color2} 45%, ${gradient.color3} 100%)`,
-              }}
-            />
-          ) : (
-            <AnimatedGradient
-              key={theme}
-              config={gradient}
-              noise={{ opacity: 0.06, scale: 0.6 }}
-              className="size-full"
-            />
-          )}
-        </div>
-
-        <div className="absolute inset-x-0 bottom-0 -z-10 h-24 bg-gradient-to-t from-void to-transparent" />
-
-        <div className="mx-auto max-w-5xl px-8 py-28 max-sm:px-5 max-sm:py-20 lg:max-w-6xl">
-          <p className="mb-7 flex items-center gap-2.5 text-xs text-dim">
-            <span className="size-1.5 rounded-full bg-glow" aria-hidden />
-            Ask your documents. Check the answer.
-          </p>
-
-          <h1 className="max-w-[13ch] font-display text-[clamp(2.75rem,6.4vw,5rem)] font-normal leading-[0.96] tracking-[-0.022em]">
-            Every claim, traced to the page it came from.
-          </h1>
-
-          <p className="mt-9 max-w-lg text-lg leading-relaxed text-dim">
-            PaperTrail answers only from passages it retrieved, lists every one beside the
-            text, and marks any citation it cannot verify. Including its own.
-          </p>
-
-          <div className="mt-11 flex flex-wrap items-center gap-3">
-            <a
-              href="#ask"
-              className="press rounded-md bg-glow px-6 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
-            >
-              Ask a document
-            </a>
-            <a
-              href="#instrumentation"
-              className="press rounded-md border border-hair px-6 py-3 text-sm text-dim transition-colors hover:border-halo hover:text-text"
-            >
-              See how well it works
-            </a>
-          </div>
-        </div>
-      </section>
-
-      <div className="mx-auto max-w-5xl px-8 max-sm:px-5">
-        {/* ── the demonstration ──────────────────────────────────────── */}
-        <section className="py-20 max-sm:py-14">
-          <h2 className="font-display text-[clamp(1.75rem,3.5vw,2.5rem)] leading-tight tracking-tight">
-            An answer, with its evidence attached
-          </h2>
-          <p className="mt-3 max-w-xl text-dim">
-            Numbers in the text are not decoration. Each one opens the passage the claim
-            was built from.
-          </p>
-
-          <div className="mt-9 rounded-xl border border-hair bg-panel">
-            <div className="flex items-baseline justify-between gap-4 border-b border-hair px-6 py-4 max-sm:px-4">
-              <p className="truncate font-serif text-[15px]" title={shown.question}>
-                {shown.question}
-              </p>
-              <span className="shrink-0 text-[11px] text-faint">
-                {real ? 'most recent answer' : 'example'}
-              </span>
+      <div className="mx-auto max-w-[1180px] px-8 max-sm:px-5">
+        <section className="grid min-h-[540px] grid-cols-[1fr_.95fr] items-center gap-16 py-20 max-lg:grid-cols-1 max-lg:gap-12 max-sm:py-12">
+          <div>
+            <p className="mb-7 inline-flex items-center gap-2 rounded-full border border-hair bg-panel px-3 py-1.5 font-mono text-[10px] tracking-wide text-dim">
+              <span className="size-1.5 rounded-full bg-glow" /> A little clarity, one page at a time
+            </p>
+            <h1 className="max-w-xl text-[clamp(2.8rem,5.2vw,4.5rem)] font-medium leading-[1.08] tracking-[-.065em]">
+              Your documents.<br /><span className="text-dim">A clearer picture.</span>
+            </h1>
+            <p className="mt-6 max-w-[400px] text-[15px] leading-7 text-dim">
+              Turn a stack of PDFs into a conversation. Ask a question, get a clear answer, and follow every source back to the page.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <a href="#ask" className="press inline-flex items-center gap-5 rounded-xl bg-glow px-5 py-3.5 text-[13px] font-medium text-primary-foreground hover:opacity-90">
+                Open workspace <Icon name="right" />
+              </a>
+              <a href="#instrumentation" className="inline-flex items-center gap-2 px-3 py-3 text-[13px] text-dim hover:text-text">Explore activity <Icon name="arrow" className="size-3.5" /></a>
             </div>
-
-            <div className="px-6 py-5 max-sm:px-4">
-              <p className="font-serif text-[17px] leading-[1.75]">
-                {real
-                  ? 'This instance answered the question above using the passages below. Open one to see what was recorded about it.'
-                  : SAMPLE.answer.split(/(\[\d\])/).map((part, i) => {
-                      const m = /^\[(\d)\]$/.exec(part)
-                      if (!m) return <span key={i}>{part}</span>
-                      const n = Number(m[1])
-                      return (
-                        <button
-                          key={i}
-                          onClick={() => setOpen(open === n ? null : n)}
-                          aria-expanded={open === n}
-                          className="mx-px align-[.35em] font-sans text-[11px] font-semibold text-glow underline-offset-4 hover:underline"
-                        >
-                          {n}
-                        </button>
-                      )
-                    })}
-              </p>
-
-              <ul className="mt-5">
-                {shown.sources.map((s) => (
-                  <li key={s.n} className="border-t border-hair">
-                    <button
-                      onClick={() => setOpen(open === s.n ? null : s.n)}
-                      aria-expanded={open === s.n}
-                      className="flex w-full items-baseline gap-3 py-3 text-left transition-colors hover:text-glow"
-                    >
-                      <span className="tabular w-4 shrink-0 text-[11px] font-semibold text-glow">{s.n}</span>
-                      <span className="flex-1 text-[13px] text-dim">{s.where}</span>
-                      <span className="text-[11px] text-faint">{open === s.n ? 'hide' : 'open'}</span>
-                    </button>
-                    {open === s.n && (
-                      <p className="border-l-2 border-glow/40 pb-4 pl-4 font-serif text-sm leading-relaxed text-dim">
-                        {s.detail}
-                      </p>
-                    )}
-                  </li>
-                ))}
-              </ul>
+            <div className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-[11px] text-dim">
+              {['Cited answers', 'Saved conversations', 'Your local workspace'].map((label) => <span key={label} className="inline-flex items-center gap-1.5"><Icon name="check" className="size-3 text-glow" />{label}</span>)}
             </div>
           </div>
-        </section>
-
-        {/* ── the part nobody else ships ─────────────────────────────── */}
-        <section className="border-t border-hair py-20 max-sm:py-14">
-          <h2 className="font-display text-[clamp(1.75rem,3.5vw,2.5rem)] leading-tight tracking-tight">
-            And when it gets one wrong
-          </h2>
-          <p className="mt-3 max-w-xl text-dim">
-            Models cite pages they did not read. Every citation is checked against what was
-            actually retrieved, and the ones that fail are shown, not swallowed.
-          </p>
-
-          <div className="mt-9 grid grid-cols-2 gap-5 max-sm:grid-cols-1">
-            <figure className="rounded-xl border border-hair bg-panel p-5">
-              <figcaption className="mb-3 flex items-center gap-2 text-xs text-good">
-                <span aria-hidden>✓</span> Traced
-              </figcaption>
-              <p className="font-serif text-[15px] leading-relaxed">
-                The base model uses 8 attention heads
-                <span className="align-[.35em] font-sans text-[11px] font-semibold text-glow">1</span>.
-              </p>
-              <p className="mt-3 border-t border-hair pt-3 text-[13px] text-dim">
-                attention.pdf, page 5 — among the retrieved passages.
-              </p>
-            </figure>
-
-            <figure className="rounded-xl border border-critical/30 bg-critical/[0.05] p-5">
-              <figcaption className="mb-3 flex items-center gap-2 text-xs text-critical">
-                <span aria-hidden>!</span> Not traced
-              </figcaption>
-              <p className="font-serif text-[15px] leading-relaxed">
-                The learning rate followed a warmup schedule
-                <span className="align-[.35em] font-sans text-[11px] font-semibold text-critical">!</span>.
-              </p>
-              <p className="mt-3 border-t border-critical/25 pt-3 text-[13px] text-critical/90">
-                <s>attention.pdf, page 13</s> — never retrieved. Treat the claim as
-                unsupported.
-              </p>
-            </figure>
-          </div>
-        </section>
-
-        {/* ── real numbers, or nothing at all ────────────────────────── */}
-        {stats && stats.chunks > 0 && (
-          <section className="border-t border-hair py-16 max-sm:py-12">
-            <p className="mb-6 text-xs text-faint">Measured on this instance, right now</p>
-            <dl className="grid grid-cols-4 gap-8 max-sm:grid-cols-2">
-              {[
-                ['Documents', String(stats.documents_ready)],
-                ['Passages indexed', compact(stats.chunks)],
-                ['Questions answered', compact(stats.queries)],
-                [
-                  'Citations traced',
-                  stats.total_citations
-                    ? `${stats.total_citations - stats.unverified_citations}/${stats.total_citations}`
-                    : '—',
-                ],
-              ].map(([k, v]) => (
-                <div key={k}>
-                  <dt className="text-[11px] text-faint">{k}</dt>
-                  <dd className="tabular mt-1.5 font-display text-4xl leading-none">{v}</dd>
+          <div className="relative">
+            <div className="pointer-events-none absolute -inset-5 -z-0 rounded-[32px] border border-dashed border-hair/70 max-sm:-inset-2" />
+            <div className="surface relative overflow-hidden shadow-[0_16px_60px_-32px_#0004]">
+              <div className="flex items-center justify-between border-b border-hair px-5 py-3.5">
+                <span className="flex items-center gap-2 text-xs font-medium"><DotMatrix animated={false} /> The workspace, at a glance</span>
+                <span className="rounded-md bg-raised px-2 py-1 font-mono text-[9px] uppercase tracking-wider text-dim">Preview</span>
+              </div>
+              <div className="p-5 sm:p-7">
+                <div className="mb-5 flex items-center gap-3 rounded-xl border border-hair bg-void p-3">
+                  <span className="grid size-9 place-items-center rounded-lg border border-hair bg-panel text-glow"><Icon name="file" /></span>
+                  <span><span className="block text-xs font-medium">attention.pdf</span><span className="mt-0.5 block text-[10px] text-dim">Research paper · Example document</span></span>
+                  <span className="ml-auto flex items-center gap-1 text-[10px] text-good"><Icon name="check" className="size-3" />Indexed</span>
                 </div>
-              ))}
-            </dl>
-          </section>
-        )}
+                <p className="ml-10 rounded-xl rounded-br-sm bg-raised px-4 py-3 text-[13px]">What is the main idea of this paper?</p>
+                <div className="mt-6 flex items-center gap-2"><DotMatrix animated={false} /><span className="text-[11px] font-medium">PaperTrail</span></div>
+                <p className="mt-3 text-[14px] leading-7 text-text">The paper introduces a model built around attention. It replaces recurrent layers with attention mechanisms to process sequences.<sup className="ml-1 rounded bg-glow/10 px-1 text-[10px] text-glow">1</sup></p>
+                <div className="mt-5 flex items-center gap-2.5 rounded-lg border border-hair px-3 py-2.5 text-[11px] text-dim">
+                  <span className="rounded bg-glow/10 px-1.5 py-0.5 font-mono text-glow">01</span>attention.pdf <span className="ml-auto">Page 1 ↗</span>
+                </div>
+              </div>
+              <div className="border-t border-hair bg-void px-5 py-3 font-mono text-[9px] uppercase tracking-[.12em] text-faint">Example interface · Your documents appear in Ask</div>
+            </div>
+          </div>
+        </section>
+
+        <section className="border-t border-hair py-12">
+          <div className="mb-7 flex items-end justify-between gap-5"><div><p className="eyebrow mb-2">Less searching. More understanding.</p><h2 className="text-2xl font-medium tracking-[-.04em]">From file to clarity.</h2></div><span className="hidden font-mono text-[10px] text-dim sm:block">THREE SIMPLE STEPS</span></div>
+          <div className="grid grid-cols-3 gap-4 max-sm:grid-cols-1">
+            {[
+              { n: '01', icon: 'upload' as const, title: 'Bring your documents', text: 'Drop in a PDF. Indexing saves its progress, so you can resume if interrupted.' },
+              { n: '02', icon: 'search' as const, title: 'Follow your curiosity', text: 'Get an overview or ask about a detail. Choose which documents to explore.' },
+              { n: '03', icon: 'shield' as const, title: 'See the evidence', text: 'Inspect the passages behind an answer. Your conversations stay saved for later.' },
+            ].map((item) => <div key={item.n} className="surface p-6">
+              <div className="mb-6 flex items-center justify-between"><span className="grid size-9 place-items-center rounded-lg bg-raised text-dim"><Icon name={item.icon} /></span><span className="font-mono text-[10px] text-faint">{item.n}</span></div>
+              <h3 className="text-[14px] font-medium tracking-tight">{item.title}</h3><p className="mt-2 text-[12px] leading-6 text-dim">{item.text}</p>
+            </div>)}
+          </div>
+        </section>
+        {stats && <section className="grid grid-cols-4 gap-6 border-t border-hair py-8 max-sm:grid-cols-2">
+          {[
+            ['Ready documents', compact(stats.documents_ready)], ['Indexed passages', compact(stats.chunks)],
+            ['Questions asked', compact(stats.queries)], ['Citations checked', compact(stats.total_citations)],
+          ].map(([label, value]) => <div key={label}><p className="eyebrow">{label}</p><p className="mt-2 font-mono text-2xl tracking-tight">{value}</p></div>)}
+        </section>}
+        <footer className="flex flex-wrap justify-between gap-3 border-t border-hair py-5 text-[10px] text-dim"><span>Made for curious minds and well-read answers.</span><span>Citation checks confirm source pages, not factual accuracy.</span></footer>
       </div>
     </div>
   )

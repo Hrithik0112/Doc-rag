@@ -1,31 +1,30 @@
-/** Two validated palettes, not one inverted. Three slots because three is the
- *  most ever shown at once. Re-validate the whole set before swapping one. */
+/** Match the interface surfaces while keeping chart series visually distinct. */
 
 import type { Theme } from './theme'
 
 const PALETTES = {
   dark: {
-    chart: ['#00a98a', '#7086ef', '#c2861c'],
+    chart: ['#55c5a1', '#9aa9f5', '#e9bd74'],
     // warning is the accent: an attention state, not a fourth categorical hue
-    status: { good: '#3fb389', warning: '#d6a447', critical: '#ef6f61' },
-    text: '#e8e6e0',
-    dim: '#97a0a8',
-    hair: '#29343f',
-    surface: '#151d27',
-    accent: '#d6a447',
-    tooltipBg: 'rgba(21,29,39,.95)',
+    status: { good: '#6dcc98', warning: '#e9bd74', critical: '#f18b80' },
+    text: '#eeefe9',
+    dim: '#a4aa9c',
+    hair: '#33372f',
+    surface: '#191b18',
+    accent: '#c1dfa4',
+    tooltipBg: 'rgba(25,27,24,.97)',
     tooltipShadow: '0 12px 40px -12px rgba(0,0,0,.75)',
     barCursor: 'rgba(255,255,255,.04)',
   },
   light: {
-    chart: ['#00806a', '#3f5ddd', '#9d6412'],
-    status: { good: '#00755f', warning: '#835c10', critical: '#b23a2e' },
-    text: '#1a2233',
-    dim: '#5b5750',
-    hair: '#dcd6cb',
-    surface: '#fffdf9',
-    accent: '#835c10',
-    tooltipBg: 'rgba(255,253,249,.96)',
+    chart: ['#00806a', '#5264bf', '#a56d20'],
+    status: { good: '#26724b', warning: '#906413', critical: '#b33932' },
+    text: '#252c20',
+    dim: '#656e5e',
+    hair: '#e1e5da',
+    surface: '#ffffff',
+    accent: '#3c652b',
+    tooltipBg: 'rgba(255,255,255,.97)',
     tooltipShadow: '0 12px 30px -14px rgba(26,34,51,.3)',
     barCursor: 'rgba(26,34,51,.05)',
   },
